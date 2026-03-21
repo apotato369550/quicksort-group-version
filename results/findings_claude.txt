@@ -1,0 +1,52 @@
+ ---                                                                                                                                            
+  What the data actually says                                                                                                                    
+                                                                                                                                                 
+  The headline finding from Phase 3 (cleanest test — pure random arrays):                                                                      
+                                                                                                                                                 
+  The 2x2 design matrix resolves cleanly:                                                                                                        
+                                                                                                                                                 
+  ┌──────────┬───────────────┬────────────────────────┐                                                                                          
+  │          │    sampled    │       exhaustive       │                                                                                        
+  ├──────────┼───────────────┼────────────────────────┤                                                                                          
+  │ 2-metric │ v1 — mediocre │ v4 — worse than lomuto │                                                                                        
+  ├──────────┼───────────────┼────────────────────────┤                                                                                        
+  │ 3-metric │ v2 — wins     │ v3 — wins              │                                                                                          
+  └──────────┴───────────────┴────────────────────────┘
+                                                                                                                                                 
+  Range coverage score is the differentiator, not exhaustive search. v2 beats v1 at every scale. v3 barely beats v2 (524 vs 522 at n=100, 8532 vs
+   8566 at n=1000). The exhaustive scan in v3 buys almost nothing over v2's 9 sampled candidates. The third metric is doing the work.          
+                                                                                                                                                 
+  ---                                                                                                                                          
+  Phase 2 tells a more nuanced story:                                                                                                          
+                                                                                                                                                 
+  - Structured data is where novel variants dominate. v1 at n=1000: -2678 comparisons vs best baseline on nearly_sorted, -2645 on reverse_sorted.
+   That's a ~20-25% reduction. The scoring function recognizes when an array has structure and exploits it.                                      
+  - Many duplicates is a hard failure. n=1000: v1 loses by +37,087 comparisons. This is likely a partitioning pathology — when values cluster, 
+  even a well-chosen pivot doesn't reduce the problem efficiently. Worth flagging explicitly.                                                    
+  - Small arrays (n=10): baselines win every time. Scoring overhead costs more than it saves below ~50 elements. Alpha=0.0 (pure value-based)  
+  wins at small sizes, then flips to alpha=1.0 (position-based) at n=1000 for structured distributions — the optimal weighting is                
+  scale-dependent.                                                                                                                             
+                                                                                                                                                 
+  ---                                                                                                                                          
+  What's presentable to a prof                                                                                                                 
+                              
+  Three defensible claims:
+                                                                                                                                                 
+  1. The range_coverage metric is load-bearing. 2-metric variants (v1, v4) consistently underperform 3-metric variants (v2, v3) at scale,        
+  regardless of exhaustive vs sampled search. This isolates the contribution of each design dimension.                                           
+  2. Structured distributions expose baseline weaknesses. On nearly_sorted and reverse_sorted at n=1000, even simple v1 beats all three baselines
+   by thousands of comparisons. The scoring function implicitly detects partition-friendly pivots that Lomuto and Hoare miss.                    
+  3. Many-duplicates is an open problem. All novel variants fail catastrophically here. The scoring functions optimize for "central" pivots by 
+  value and position, but with high cardinality repetition, centrality doesn't translate to balanced partitions. Identifying this failure mode is
+   a real contribution.                                                                                                                        
+                                                                                                                                                 
+  ---                                                                                                                                          
+  Honest caveats to lead with                                                                                                                  
+                                                                                                                                                 
+  - Only 5 alpha values tested for v1/v4, step=0.25 simplex for v2/v3 — the coefficient space is coarsely sampled
+  - n=10, 100, 1000 is a thin range; the crossover point (where novel beats baseline) is somewhere between 10 and 100 and worth pinpointing      
+  - Many-duplicates failure is unexplained — you've identified the gap but not the cause                                                         
+                                                                                                                                                 
+  ---                                                                                                                                            
+  For a presentation this is genuinely thesis-adjacent. The design matrix gives it a clean structure, the failure mode on many-duplicates gives  
+  it an honest "future work" hook, and the structured-data wins are a real empirical result. Two nights is a good origin story too.

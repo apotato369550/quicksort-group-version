@@ -1,0 +1,180 @@
+QUICKSORT BENCHMARK SUMMARY
+========================================================================
+
+--- VARIANT DESCRIPTIONS ---
+
+V1
+  Selects a pivot from 9 sampled candidates scored on two metrics: position_score (how centered the candidate index is in [low, high]) and value_score (how close the candidate value is to the median of candidates). Final score = alpha * position_score + (1 - alpha) * value_score. Alpha is tuned in Phase 1.
+
+V2
+  Same 9-candidate selection as v1 but adds a third metric: range_coverage_score (proximity of candidate value to the midpoint of the full value range). Final score = alpha * position_score + beta * value_score + gamma * range_coverage_score. All three weights tuned via simplex grid search in Phase 1.
+
+V3
+  Identical scoring to v2 (three-metric weighted score) but evaluates every index in [low, high] as a candidate instead of 9 sampled points. Exhaustive search trades overhead for potentially better pivot selection. Weights tuned via simplex grid search in Phase 1.
+
+BASELINES
+  lomuto               Standard Lomuto partition. Pivot = last element, linear scan from low.
+  hoare                Hoare partition. Pivot = middle element, two-pointer scan inward.
+  median_of_three      Median of arr[low], arr[mid], arr[high] as pivot, then Lomuto partition.
+
+
+--- TESTS RUN ---
+
+Array sizes:       [10, 100, 1000]
+Trials per config: 200
+
+Phase 1  — Parameter sweep
+  v1: alpha in [0.0, 0.25, 0.5, 0.75, 1.0] × 5 distributions × 3 sizes
+  v2: 15 simplex combos (step=0.25) × 5 distributions × 3 sizes
+  v3: 15 simplex combos (step=0.25) × 5 distributions × 3 sizes
+  Distributions: uniform, nearly_sorted, reverse_sorted, many_duplicates, skewed
+
+Phase 2  — Variant comparison with best-found coefficients
+  All 6 variants (v1, v2, v3, lomuto, hoare, median_of_three)
+  × 5 distributions × 3 sizes
+
+Phase 3  — Distribution-agnostic free-for-all
+  All 6 variants × 3 sizes × N random trials (uniform distribution)
+
+
+--- CONCLUSIONS ---
+
+Phase 1 — Best alpha for v1:
+  uniform                stable best alpha = 0.0 across all sizes
+  nearly_sorted          best alpha varies — [(10, 0.0), (100, 0.0), (1000, 0.5)]
+  reverse_sorted         stable best alpha = 0.0 across all sizes
+  many_duplicates        best alpha varies — [(10, 0.0), (100, 1.0), (1000, 1.0)]
+  skewed                 best alpha varies — [(10, 0.0), (100, 1.0), (1000, 1.0)]
+
+Phase 2 — Win counts (comparisons, lower is better):
+  median_of_three        5x wins
+  v1                     5x wins
+  v3                     2x wins
+  hoare                  2x wins
+  v2                     1x wins
+
+Phase 2 — Novel vs best baseline (negative delta = novel wins):
+  v1 vs baseline  uniform              n=10     delta=+2
+  v2 vs baseline  uniform              n=10     delta=+2
+  v3 vs baseline  uniform              n=10     delta=+2
+  v1 vs baseline  nearly_sorted        n=10     delta=+1
+  v2 vs baseline  nearly_sorted        n=10     delta=+2
+  v3 vs baseline  nearly_sorted        n=10     delta=+2
+  v1 vs baseline  reverse_sorted       n=10     delta=+3
+  v2 vs baseline  reverse_sorted       n=10     delta=+1
+  v3 vs baseline  reverse_sorted       n=10     delta=+1
+  v1 vs baseline  many_duplicates      n=10     delta=+2
+  v2 vs baseline  many_duplicates      n=10     delta=+1
+  v3 vs baseline  many_duplicates      n=10     delta=+1
+  v1 vs baseline  skewed               n=10     delta=0
+  v2 vs baseline  skewed               n=10     delta=+8
+  v3 vs baseline  skewed               n=10     delta=+6
+  v1 vs baseline  uniform              n=100    delta=+39
+  v2 vs baseline  uniform              n=100    delta=-22
+  v3 vs baseline  uniform              n=100    delta=-23
+  v1 vs baseline  nearly_sorted        n=100    delta=-110
+  v2 vs baseline  nearly_sorted        n=100    delta=-70
+  v3 vs baseline  nearly_sorted        n=100    delta=-74
+  v1 vs baseline  reverse_sorted       n=100    delta=-188
+  v2 vs baseline  reverse_sorted       n=100    delta=-161
+  v3 vs baseline  reverse_sorted       n=100    delta=-168
+  v1 vs baseline  many_duplicates      n=100    delta=+44
+  v2 vs baseline  many_duplicates      n=100    delta=-57
+  v3 vs baseline  many_duplicates      n=100    delta=-56
+  v1 vs baseline  skewed               n=100    delta=+9
+  v2 vs baseline  skewed               n=100    delta=+151
+  v3 vs baseline  skewed               n=100    delta=+106
+  v1 vs baseline  uniform              n=1000   delta=+611
+  v2 vs baseline  uniform              n=1000   delta=-881
+  v3 vs baseline  uniform              n=1000   delta=-915
+  v1 vs baseline  nearly_sorted        n=1000   delta=-2678
+  v2 vs baseline  nearly_sorted        n=1000   delta=-1943
+  v3 vs baseline  nearly_sorted        n=1000   delta=-1940
+  v1 vs baseline  reverse_sorted       n=1000   delta=-2645
+  v2 vs baseline  reverse_sorted       n=1000   delta=-2221
+  v3 vs baseline  reverse_sorted       n=1000   delta=-2248
+  v1 vs baseline  many_duplicates      n=1000   delta=+37087
+  v2 vs baseline  many_duplicates      n=1000   delta=+35761
+  v3 vs baseline  many_duplicates      n=1000   delta=+35768
+  v1 vs baseline  skewed               n=1000   delta=+3465
+  v2 vs baseline  skewed               n=1000   delta=+2918
+  v3 vs baseline  skewed               n=1000   delta=+2975
+
+Phase 2 — Overall:
+  ~ uniform: novel wins at n=[100, 1000], loses at n=[10]
+  ~ nearly_sorted: novel wins at n=[100, 1000], loses at n=[10]
+  ~ reverse_sorted: novel wins at n=[100, 1000], loses at n=[10]
+  ~ many_duplicates: novel wins at n=[100], loses at n=[10, 1000]
+  ✗ skewed: baselines hold the edge at all sizes tested
+
+Phase 2 — Concrete wins (novel beats baseline on all three metrics):
+  Against lomuto:
+    v1     n=10    reverse_sorted     cmp:    -23 depth:  -4 calls:     -2
+    v2     n=10    reverse_sorted     cmp:    -25 depth:  -4 calls:     -4
+    v3     n=10    reverse_sorted     cmp:    -25 depth:  -4 calls:     -4
+    v4     n=10    reverse_sorted     cmp:    -23 depth:  -4 calls:     -2
+    v1     n=10    skewed             cmp:    -26 depth:  -5 calls:     -3
+    v4     n=10    skewed             cmp:    -26 depth:  -5 calls:     -3
+    v1     n=100   nearly_sorted      cmp:  -1960 depth: -42 calls:    -23
+    v2     n=100   nearly_sorted      cmp:  -1920 depth: -41 calls:    -12
+    v3     n=100   nearly_sorted      cmp:  -1924 depth: -41 calls:    -12
+    v4     n=100   nearly_sorted      cmp:  -1954 depth: -41 calls:    -21
+    v1     n=100   reverse_sorted     cmp:  -4452 depth: -91 calls:    -56
+    v2     n=100   reverse_sorted     cmp:  -4425 depth: -89 calls:    -34
+    v3     n=100   reverse_sorted     cmp:  -4432 depth: -89 calls:    -36
+    v4     n=100   reverse_sorted     cmp:  -4432 depth: -90 calls:    -39
+    v1     n=100   skewed             cmp:  -4440 depth: -89 calls:    -32
+    v2     n=100   skewed             cmp:  -4298 depth: -86 calls:    -13
+    v3     n=100   skewed             cmp:  -4343 depth: -86 calls:    -13
+    v4     n=100   skewed             cmp:  -4447 depth: -90 calls:    -35
+    v1     n=1000  nearly_sorted      cmp: -237586 depth: -504 calls:   -275
+    v2     n=1000  nearly_sorted      cmp: -236851 depth: -502 calls:   -187
+    v3     n=1000  nearly_sorted      cmp: -236848 depth: -504 calls:   -174
+    v4     n=1000  nearly_sorted      cmp: -237574 depth: -504 calls:   -260
+    v1     n=1000  reverse_sorted     cmp: -491169 depth: -986 calls:   -459
+    v2     n=1000  reverse_sorted     cmp: -490745 depth: -984 calls:   -301
+    v3     n=1000  reverse_sorted     cmp: -490772 depth: -983 calls:   -325
+    v4     n=1000  reverse_sorted     cmp: -491039 depth: -986 calls:   -430
+    v1     n=1000  skewed             cmp: -483957 depth: -963 calls:    -51
+    v2     n=1000  skewed             cmp: -484504 depth: -964 calls:    -50
+    v3     n=1000  skewed             cmp: -484447 depth: -964 calls:    -50
+    v4     n=1000  skewed             cmp: -484464 depth: -964 calls:    -51
+
+  Against hoare:
+    v1     n=100   uniform            cmp:   -400 depth:  -1 calls:    -47
+    v2     n=100   uniform            cmp:   -461 depth:  -3 calls:    -51
+    v3     n=100   uniform            cmp:   -462 depth:  -3 calls:    -51
+    v1     n=1000  uniform            cmp:  -4306 depth:  -2 calls:   -454
+    v2     n=1000  uniform            cmp:  -5798 depth:  -6 calls:   -499
+    v3     n=1000  uniform            cmp:  -5832 depth:  -6 calls:   -500
+
+  Against median_of_three:
+    (no clean sweep wins against median_of_three)
+
+Phase 3 — Avg comparisons by variant (random arrays):
+  n = 10
+    median_of_three        avg 20.2 comparisons
+    v2                     avg 21.9 comparisons
+    v1                     avg 22.1 comparisons
+    v3                     avg 22.2 comparisons
+    v4                     avg 24.5 comparisons
+    lomuto                 avg 24.7 comparisons
+    hoare                  avg 52.1 comparisons
+  n = 100
+    v2                     avg 522.9 comparisons
+    v3                     avg 524.0 comparisons
+    median_of_three        avg 548.8 comparisons
+    v1                     avg 584.4 comparisons
+    lomuto                 avg 646.6 comparisons
+    v4                     avg 650.4 comparisons
+    hoare                  avg 978.9 comparisons
+  n = 1000
+    v3                     avg 8532.2 comparisons
+    v2                     avg 8566.7 comparisons
+    median_of_three        avg 9417.7 comparisons
+    v1                     avg 10015.6 comparisons
+    lomuto                 avg 10981.8 comparisons
+    v4                     avg 11036.0 comparisons
+    hoare                  avg 14410.9 comparisons
+
+========================================================================
