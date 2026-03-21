@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quicksort — Hoare Partitioning</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        svg {
+            border: 1px solid #ddd;
+            background-color: white;
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+        }
+        .node {
+            fill: white;
+            stroke: #333;
+            stroke-width: 2;
+        }
+        .node-text {
+            font-size: 12px;
+            font-family: monospace;
+            dominant-baseline: middle;
+            text-anchor: middle;
+            fill: #333;
+        }
+        .pivot-text {
+            font-weight: bold;
+            text-decoration: underline;
+        }
+        .tag-B {
+            fill: #0066cc;
+        }
+        .tag-R {
+            fill: #cc0000;
+        }
+        .arrow {
+            stroke: #666;
+            stroke-width: 1.5;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        .arrow-label {
+            font-size: 11px;
+            font-weight: bold;
+            fill: #666;
+        }
+    </style>
+</head>
+<body>
+    <h1>Quicksort — Hoare Partitioning</h1>
+    <svg id="tree-svg"></svg>
+
+    <script>
+        const traceData = {
+  "subarray": [
+    10,
+    {
+      "v": 40,
+      "tag": "B"
+    },
+    70,
+    {
+      "v": 40,
+      "tag": "R"
+    },
+    30,
+    60,
+    80,
+    20,
+    50
+  ],
+  "pivot": 10,
+  "left": {
+    "subarray": [
+      10
+    ],
+    "pivot": 10,
+    "left": null,
+    "right": null
+  },
+  "right": {
+    "subarray": [
+      {
+        "v": 40,
+        "tag": "B"
+      },
+      70,
+      {
+        "v": 40,
+        "tag": "R"
+      },
+      30,
+      60,
+      80,
+      20,
+      50
+    ],
+    "pivot": {
+      "v": 40,
+      "tag": "B"
+    },
+    "left": {
+      "subarray": [
+        20,
+        30,
+        {
+          "v": 40,
+          "tag": "R"
+        }
+      ],
+      "pivot": 20,
+      "left": {
+        "subarray": [
+          20
+        ],
+        "pivot": 20,
+        "left": null,
+        "right": null
+      },
+      "right": {
+        "subarray": [
+          30,
+          {
+            "v": 40,
+            "tag": "R"
+          }
+        ],
+        "pivot": 30,
+        "left": {
+          "subarray": [
+            30
+          ],
+          "pivot": 30,
+          "left": null,
+          "right": null
+        },
+        "right": {
+          "subarray": [
+            {
+              "v": 40,
+              "tag": "R"
+            }
+          ],
+          "pivot": {
+            "v": 40,
+            "tag": "R"
+          },
+          "left": null,
+          "right": null
+        }
+      }
+    },
+    "right": {
+      "subarray": [
+        70,
+        60,
+        80,
+        {
+          "v": 40,
+          "tag": "B"
+        },
+        50
+      ],
+      "pivot": 70,
+      "left": {
+        "subarray": [
+          50,
+          60,
+          {
+            "v": 40,
+            "tag": "B"
+          }
+        ],
+        "pivot": 50,
+        "left": {
+          "subarray": [
+            {
+              "v": 40,
+              "tag": "B"
+            }
+          ],
+          "pivot": {
+            "v": 40,
+            "tag": "B"
+          },
+          "left": null,
+          "right": null
+        },
+        "right": {
+          "subarray": [
+            60,
+            50
+          ],
+          "pivot": 60,
+          "left": {
+            "subarray": [
+              50
+            ],
+            "pivot": 50,
+            "left": null,
+            "right": null
+          },
+          "right": {
+            "subarray": [
+              60
+            ],
+            "pivot": 60,
+            "left": null,
+            "right": null
+          }
+        }
+      },
+      "right": {
+        "subarray": [
+          80,
+          70
+        ],
+        "pivot": 80,
+        "left": {
+          "subarray": [
+            70
+          ],
+          "pivot": 70,
+          "left": null,
+          "right": null
+        },
+        "right": {
+          "subarray": [
+            80
+          ],
+          "pivot": 80,
+          "left": null,
+          "right": null
+        }
+      }
+    }
+  }
+};
+
+        function isPivot(element, pivot) {
+            if (typeof pivot === 'object' && pivot !== null) {
+                return typeof element === 'object' && element.v === pivot.v && element.tag === pivot.tag;
+            }
+            return element === pivot;
+        }
+
+        function formatElement(element) {
+            if (typeof element === 'object' && element.v !== undefined) {
+                return { text: element.v.toString(), tag: element.tag };
+            }
+            return { text: element.toString(), tag: null };
+        }
+
+        function computeSubtreeWidth(node, minWidth = 200) {
+            if (!node) return 0;
+            if (!node.left && !node.right) {
+                return minWidth;
+            }
+            const leftWidth = computeSubtreeWidth(node.left, minWidth);
+            const rightWidth = computeSubtreeWidth(node.right, minWidth);
+            return leftWidth + rightWidth + 40;
+        }
+
+        function assignPositions(node, x, width, y, positions) {
+            if (!node) return;
+            const nodeWidth = 200;
+            const horizontalPadding = 20;
+            const leftWidth = computeSubtreeWidth(node.left, nodeWidth);
+            const rightWidth = computeSubtreeWidth(node.right, nodeWidth);
+            const nodeX = x + (width / 2);
+            positions.push({ node, x: nodeX, y, width });
+            const childY = y + 120;
+            if (node.left) {
+                assignPositions(node.left, x, leftWidth, childY, positions);
+            }
+            if (node.right) {
+                assignPositions(node.right, x + leftWidth + horizontalPadding, rightWidth, childY, positions);
+            }
+        }
+
+        function renderTree(data) {
+            const svg = document.getElementById('tree-svg');
+            const positions = [];
+            assignPositions(data, 0, computeSubtreeWidth(data), 40, positions);
+            const minX = Math.min(...positions.map(p => p.x - 100));
+            const maxX = Math.max(...positions.map(p => p.x + 100));
+            const maxY = Math.max(...positions.map(p => p.y)) + 60;
+            const padding = 40;
+            const width = Math.max(800, maxX - minX + 2 * padding);
+            const height = maxY + padding;
+            svg.setAttribute('viewBox', `${minX - padding} 0 ${width} ${height}`);
+            svg.setAttribute('width', width);
+            svg.setAttribute('height', height);
+            const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+            const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+            marker.setAttribute('id', 'arrowhead');
+            marker.setAttribute('markerWidth', '10');
+            marker.setAttribute('markerHeight', '10');
+            marker.setAttribute('refX', '9');
+            marker.setAttribute('refY', '3');
+            marker.setAttribute('orient', 'auto');
+            const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+            polygon.setAttribute('points', '0 0, 10 3, 0 6');
+            polygon.setAttribute('fill', '#666');
+            marker.appendChild(polygon);
+            defs.appendChild(marker);
+            svg.appendChild(defs);
+            const nodeMap = {};
+            positions.forEach((pos, idx) => {
+                nodeMap[idx] = pos;
+            });
+            let nodeIdx = 0;
+            function drawNode(node) {
+                if (!node) return null;
+                const nodeIndex = nodeIdx++;
+                const pos = positions[nodeIndex];
+                const { x, y } = pos;
+                const nodeWidth = 200;
+                const nodeHeight = 50;
+                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('class', 'node');
+                rect.setAttribute('x', x - nodeWidth / 2);
+                rect.setAttribute('y', y - nodeHeight / 2);
+                rect.setAttribute('width', nodeWidth);
+                rect.setAttribute('height', nodeHeight);
+                rect.setAttribute('rx', '6');
+                svg.appendChild(rect);
+                const elements = node.subarray;
+                let elementsText = '';
+                elements.forEach((elem, idx) => {
+                    if (idx > 0) elementsText += ' ';
+                    const formatted = formatElement(elem);
+                    const isPiv = isPivot(elem, node.pivot);
+                    if (formatted.tag) {
+                        elementsText += `<tspan class="tag-${formatted.tag}${isPiv ? ' pivot-text' : ''}">${formatted.text}</tspan>`;
+                    } else {
+                        elementsText += `<tspan${isPiv ? ' class="pivot-text"' : ''}>${formatted.text}</tspan>`;
+                    }
+                });
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('class', 'node-text');
+                text.setAttribute('x', x);
+                text.setAttribute('y', y);
+                text.innerHTML = elementsText;
+                svg.appendChild(text);
+                const leftChildIndex = nodeIndex * 2 + 1;
+                const rightChildIndex = nodeIndex * 2 + 2;
+                if (node.left) {
+                    const childPos = positions.find((p, idx) => {
+                        let cnt = 0;
+                        function count(n) {
+                            if (!n) return;
+                            if (cnt === idx && n === node.left) return true;
+                            cnt++;
+                            if (count(n.left) || count(n.right)) return true;
+                            return false;
+                        }
+                        return count(data);
+                    });
+                    if (!childPos) {
+                        let childX = 0, childY = 0;
+                        function findChild(n, px, py, pw) {
+                            if (!n) return null;
+                            if (n === node.left) {
+                                const cw = computeSubtreeWidth(n, 200);
+                                return { x: px + cw / 2, y: py + 120 };
+                            }
+                            const lw = computeSubtreeWidth(n.left, 200);
+                            const rw = computeSubtreeWidth(n.right, 200);
+                            const res = findChild(n.left, px, py + 120, lw) || findChild(n.right, px + lw + 40, py + 120, rw);
+                            return res;
+                        }
+                        const found = findChild(data, 0, 40, computeSubtreeWidth(data));
+                        if (found) {
+                            childX = found.x;
+                            childY = found.y;
+                        }
+                    } else {
+                        childX = childPos.x;
+                        childY = childPos.y;
+                    }
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('class', 'arrow');
+                    line.setAttribute('x1', x);
+                    line.setAttribute('y1', y + 25);
+                    line.setAttribute('x2', childX);
+                    line.setAttribute('y2', childY - 25);
+                    svg.insertBefore(line, svg.firstChild.nextSibling);
+                    const labelX = (x + childX) / 2 - 10;
+                    const labelY = (y + childY) / 2 - 5;
+                    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    label.setAttribute('class', 'arrow-label');
+                    label.setAttribute('x', labelX);
+                    label.setAttribute('y', labelY);
+                    label.textContent = 'L';
+                    svg.insertBefore(label, svg.firstChild.nextSibling);
+                }
+                if (node.right) {
+                    let childX = 0, childY = 0;
+                    function findChild(n, px, py, pw) {
+                        if (!n) return null;
+                        if (n === node.right) {
+                            const cw = computeSubtreeWidth(n, 200);
+                            return { x: px + cw / 2, y: py + 120 };
+                        }
+                        const lw = computeSubtreeWidth(n.left, 200);
+                        const rw = computeSubtreeWidth(n.right, 200);
+                        const res = findChild(n.left, px, py + 120, lw) || findChild(n.right, px + lw + 40, py + 120, rw);
+                        return res;
+                    }
+                    const found = findChild(data, 0, 40, computeSubtreeWidth(data));
+                    if (found) {
+                        childX = found.x;
+                        childY = found.y;
+                    }
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('class', 'arrow');
+                    line.setAttribute('x1', x);
+                    line.setAttribute('y1', y + 25);
+                    line.setAttribute('x2', childX);
+                    line.setAttribute('y2', childY - 25);
+                    svg.insertBefore(line, svg.firstChild.nextSibling);
+                    const labelX = (x + childX) / 2 + 10;
+                    const labelY = (y + childY) / 2 - 5;
+                    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    label.setAttribute('class', 'arrow-label');
+                    label.setAttribute('x', labelX);
+                    label.setAttribute('y', labelY);
+                    label.textContent = 'R';
+                    svg.insertBefore(label, svg.firstChild.nextSibling);
+                }
+                drawNode(node.left);
+                drawNode(node.right);
+            }
+            nodeIdx = 0;
+            drawNode(data);
+        }
+
+        renderTree(traceData);
+    </script>
+</body>
+</html>

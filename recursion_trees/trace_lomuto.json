@@ -1,0 +1,135 @@
+{
+  "subarray": [
+    10,
+    {
+      "v": 40,
+      "tag": "B"
+    },
+    70,
+    {
+      "v": 40,
+      "tag": "R"
+    },
+    30,
+    60,
+    80,
+    20,
+    50
+  ],
+  "pivot": 50,
+  "left": {
+    "subarray": [
+      10,
+      {
+        "v": 40,
+        "tag": "B"
+      },
+      {
+        "v": 40,
+        "tag": "R"
+      },
+      30,
+      20
+    ],
+    "pivot": 20,
+    "left": {
+      "subarray": [
+        10
+      ],
+      "pivot": 10,
+      "left": null,
+      "right": null
+    },
+    "right": {
+      "subarray": [
+        {
+          "v": 40,
+          "tag": "B"
+        },
+        {
+          "v": 40,
+          "tag": "R"
+        },
+        30
+      ],
+      "pivot": 30,
+      "left": {
+        "subarray": [],
+        "pivot": null,
+        "left": null,
+        "right": null
+      },
+      "right": {
+        "subarray": [
+          {
+            "v": 40,
+            "tag": "B"
+          },
+          {
+            "v": 40,
+            "tag": "R"
+          }
+        ],
+        "pivot": {
+          "v": 40,
+          "tag": "R"
+        },
+        "left": {
+          "subarray": [],
+          "pivot": null,
+          "left": null,
+          "right": null
+        },
+        "right": {
+          "subarray": [
+            {
+              "v": 40,
+              "tag": "B"
+            }
+          ],
+          "pivot": {
+            "v": 40,
+            "tag": "B"
+          },
+          "left": null,
+          "right": null
+        }
+      }
+    }
+  },
+  "right": {
+    "subarray": [
+      70,
+      60,
+      80
+    ],
+    "pivot": 80,
+    "left": {
+      "subarray": [
+        70,
+        60
+      ],
+      "pivot": 60,
+      "left": {
+        "subarray": [],
+        "pivot": null,
+        "left": null,
+        "right": null
+      },
+      "right": {
+        "subarray": [
+          70
+        ],
+        "pivot": 70,
+        "left": null,
+        "right": null
+      }
+    },
+    "right": {
+      "subarray": [],
+      "pivot": null,
+      "left": null,
+      "right": null
+    }
+  }
+}

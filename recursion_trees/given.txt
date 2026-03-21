@@ -1,0 +1,16 @@
+Create a single-diagram recursion tree (static HTML webpage) for quicksort for the following arrays/givens and variations:
+1. Lomuto Partitioning - 10,40B, 70, 40R, 30, 60, 80, 20, 50
+2. Hoare Partitioning -  10,40B, 70, 40R, 30, 60, 80, 20, 50
+
+B stands for blue
+R stands for read
+They have those labels because they are duplicate elements
+
+Start with these. Notes:
+* Do not add text/steps. Tree, arrows, values only - single diagram
+* Make sure that the numbers can be seen, and that there is contrast between the font color and the background color so that the values are readable.
+* Single diagram. Make sure there's no confusing overlaps and etc.
+
+Steps in order to do so:
+- Write a tracer script (in Python) which outlines the pivots & partitions and outputs them into a file
+- Create 2 static pages which use that file's data to create a recursion tree.

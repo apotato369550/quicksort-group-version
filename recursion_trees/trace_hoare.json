@@ -1,0 +1,181 @@
+{
+  "subarray": [
+    10,
+    {
+      "v": 40,
+      "tag": "B"
+    },
+    70,
+    {
+      "v": 40,
+      "tag": "R"
+    },
+    30,
+    60,
+    80,
+    20,
+    50
+  ],
+  "pivot": 30,
+  "left": {
+    "subarray": [
+      10,
+      20,
+      30
+    ],
+    "pivot": 20,
+    "left": {
+      "subarray": [
+        10,
+        20
+      ],
+      "pivot": 10,
+      "left": {
+        "subarray": [
+          10
+        ],
+        "pivot": 10,
+        "left": null,
+        "right": null
+      },
+      "right": {
+        "subarray": [
+          20
+        ],
+        "pivot": 20,
+        "left": null,
+        "right": null
+      }
+    },
+    "right": {
+      "subarray": [
+        30
+      ],
+      "pivot": 30,
+      "left": null,
+      "right": null
+    }
+  },
+  "right": {
+    "subarray": [
+      {
+        "v": 40,
+        "tag": "R"
+      },
+      70,
+      60,
+      80,
+      {
+        "v": 40,
+        "tag": "B"
+      },
+      50
+    ],
+    "pivot": 60,
+    "left": {
+      "subarray": [
+        {
+          "v": 40,
+          "tag": "R"
+        },
+        50,
+        {
+          "v": 40,
+          "tag": "B"
+        }
+      ],
+      "pivot": 50,
+      "left": {
+        "subarray": [
+          {
+            "v": 40,
+            "tag": "R"
+          },
+          {
+            "v": 40,
+            "tag": "B"
+          }
+        ],
+        "pivot": {
+          "v": 40,
+          "tag": "R"
+        },
+        "left": {
+          "subarray": [
+            {
+              "v": 40,
+              "tag": "B"
+            }
+          ],
+          "pivot": {
+            "v": 40,
+            "tag": "B"
+          },
+          "left": null,
+          "right": null
+        },
+        "right": {
+          "subarray": [
+            {
+              "v": 40,
+              "tag": "R"
+            }
+          ],
+          "pivot": {
+            "v": 40,
+            "tag": "R"
+          },
+          "left": null,
+          "right": null
+        }
+      },
+      "right": {
+        "subarray": [
+          50
+        ],
+        "pivot": 50,
+        "left": null,
+        "right": null
+      }
+    },
+    "right": {
+      "subarray": [
+        80,
+        60,
+        70
+      ],
+      "pivot": 60,
+      "left": {
+        "subarray": [
+          60
+        ],
+        "pivot": 60,
+        "left": null,
+        "right": null
+      },
+      "right": {
+        "subarray": [
+          80,
+          70
+        ],
+        "pivot": 80,
+        "left": {
+          "subarray": [
+            70
+          ],
+          "pivot": 70,
+          "left": null,
+          "right": null
+        },
+        "right": {
+          "subarray": [
+            80
+          ],
+          "pivot": 80,
+          "left": null,
+          "right": null
+        }
+      }
+    }
+  }
+}
