@@ -1,1 +1,5 @@
-phase 1 lacks testing w/ 3 variables tested
+phase 1 lacks testing w/ 3 variables tested (alpha, beta, gamma, only alpha sensitivity is tested)
+readme
+test scripts are too slow - maybe add concurrency
+more simulations/tests
+randomized testing. periodt
