@@ -28,9 +28,9 @@ def lomuto_trace(arr):
     arr = list(arr)  # work on a local copy so subarrays are stable snapshots
 
     if len(arr) == 0:
-        return {"subarray": [], "pivot": None, "left": None, "right": None}
+        return {"subarray": [], "pivot": None, "left": None, "mid": None, "right": None}
     if len(arr) == 1:
-        return {"subarray": arr, "pivot": arr[0], "left": None, "right": None}
+        return {"subarray": arr, "pivot": arr[0], "left": None, "mid": None, "right": None}
 
     pivot = arr[-1]
 
@@ -47,10 +47,15 @@ def lomuto_trace(arr):
     left_node = lomuto_trace(left_part)
     right_node = lomuto_trace(right_part)
 
+    # The pivot lands in its final sorted position between left and right.
+    # Inject it as a mid leaf so reading all leaves left→right yields the sorted array.
+    pivot_leaf = {"subarray": [pivot], "pivot": pivot, "left": None, "mid": None, "right": None}
+
     return {
         "subarray": arr,
         "pivot": pivot,
         "left": left_node,
+        "mid": pivot_leaf,
         "right": right_node,
     }
 

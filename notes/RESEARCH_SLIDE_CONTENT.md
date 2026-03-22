@@ -235,19 +235,75 @@ Phase 2 tests all variants against all five distributions with fixed best-found 
 
 **Where novel variants win big — nearly_sorted and reverse_sorted at n=1000:**
 
-| vs. Lomuto | n=1000, nearly_sorted | n=1000, reverse_sorted |
-|---|---|---|
-| v1 | -237,586 comparisons | -491,169 comparisons |
-| v2 | -236,851 comparisons | -490,745 comparisons |
-| v3 | -236,848 comparisons | -490,772 comparisons |
+Raw comparisons (uniform and skewed included for reference; many_duplicates addressed separately):
 
-(Negative delta = fewer comparisons = better.)
+| Variant | uniform | nearly_sorted | reverse_sorted | skewed |
+|---|---|---|---|---|
+| v1 | 10,056 | **8,304** | **8,331** | 15,543 |
+| v2 | **8,564** | 9,039 | 8,755 | **14,996** |
+| v3 | **8,530** | 9,042 | 8,728 | 15,053 |
+| v4 | 10,983 | **8,316** | 8,461 | 15,036 |
+| lomuto | 11,032 | 245,890 | 499,500 | 499,500 |
+| hoare | 14,362 | 10,982 | 10,976 | 12,078 |
+| median_of_three | 9,445 | 27,810 | 14,378 | 15,040 |
 
-Against the *best* baseline (median-of-three) at n=1000:
-- v1 on nearly_sorted: **-2,678 comparisons (~20% fewer)**
-- v1 on reverse_sorted: **-2,645 comparisons (~20% fewer)**
+**Delta vs Lomuto** *(negative = fewer comparisons)*
 
-**Interpretation:** The scoring function implicitly recognizes when an array has structure. On nearly-sorted data, elements near their correct positions tend to cluster in index-value space in a way that position_score and value_score jointly reward. The pivot selection function stumbles onto partition-friendly pivots that pure heuristics miss.
+| Variant | uniform | nearly_sorted | reverse_sorted | skewed |
+|---|---|---|---|---|
+| v1 | −976 (−8.8%) | −237,586 (−96.6%) | −491,169 (−98.3%) | −483,957 (−96.9%) |
+| v2 | −2,468 (−22.4%) | −236,851 (−96.3%) | −490,745 (−98.2%) | −484,504 (−97.0%) |
+| v3 | −2,502 (−22.7%) | −236,848 (−96.3%) | −490,772 (−98.3%) | −484,447 (−97.0%) |
+| v4 | −49 (−0.4%) | −237,574 (−96.6%) | −491,039 (−98.3%) | −484,464 (−97.0%) |
+
+Lomuto degenerates completely on sorted/nearly-sorted data (O(n²) behavior). The deltas above are dramatic but not a fair contest — they measure a degenerate baseline.
+
+**Delta vs Hoare** *(the fairer structured-data baseline)*
+
+| Variant | uniform | nearly_sorted | reverse_sorted | skewed |
+|---|---|---|---|---|
+| v1 | −4,306 (−30.0%) | **−2,678 (−24.4%)** | **−2,645 (−24.1%)** | +3,465 (+28.7%) |
+| v2 | **−5,798 (−40.4%)** | −1,943 (−17.7%) | −2,221 (−20.2%) | +2,918 (+24.2%) |
+| v3 | **−5,832 (−40.6%)** | −1,940 (−17.7%) | −2,248 (−20.5%)| +2,975 (+24.6%) |
+| v4 | −3,379 (−23.5%) | −2,666 (−24.3%) | −2,515 (−22.9%) | +2,958 (+24.5%) |
+
+Novel variants beat Hoare on uniform, nearly_sorted, and reverse_sorted. They lose on skewed — Hoare's middle-pivot sidesteps the outlier distortion that range_coverage amplifies.
+
+**Delta vs median_of_three** *(strongest classical baseline)*
+
+| Variant | uniform | nearly_sorted | reverse_sorted | skewed |
+|---|---|---|---|---|
+| v1 | +611 (+6.5%) | **−19,506 (−70.1%)** | **−6,047 (−42.1%)** | +503 (+3.3%) |
+| v2 | −881 (−9.3%) | −18,771 (−67.5%) | −5,623 (−39.1%) | **−44 (−0.3%)** |
+| v3 | **−915 (−9.7%)** | −18,768 (−67.5%) | −5,650 (−39.3%) | +13 (+0.1%) |
+| v4 | +1,538 (+16.3%) | −19,494 (−70.1%) | −5,917 (−41.2%) | −4 (−0.0%) |
+
+The wins here are large and real: 67–70% fewer comparisons on nearly_sorted, 39–42% on reverse_sorted. On uniform and skewed, the picture is mixed — v2/v3 edge out median_of_three; v1/v4 trail slightly.
+
+**Same pattern holds at n=100:**
+
+| Variant | uniform | nearly_sorted | reverse_sorted | skewed |
+|---|---|---|---|---|
+| v1 | 586 | **501** | **498** | 510 |
+| v2 | **525** | 541 | 525 | 652 |
+| v3 | **524** | 537 | 518 | 607 |
+| v4 | 649 | **507** | 518 | **503** |
+| lomuto | 649 | 2,461 | 4,950 | 4,950 |
+| hoare | 986 | 778 | 772 | 816 |
+| median_of_three | 547 | 611 | 686 | 501 |
+
+Delta vs median_of_three at n=100:
+
+| Variant | uniform | nearly_sorted | reverse_sorted | skewed |
+|---|---|---|---|---|
+| v1 | +39 (+7.1%) | **−110 (−18.0%)** | **−188 (−27.4%)** | +9 (+1.8%) |
+| v2 | −22 (−4.0%) | −70 (−11.5%) | −161 (−23.5%) | +151 (+30.1%) |
+| v3 | −23 (−4.2%) | −74 (−12.1%) | −168 (−24.5%) | +106 (+21.2%) |
+| v4 | +102 (+18.6%) | −104 (−17.0%) | −168 (−24.5%) | +2 (+0.4%) |
+
+Smaller margins at n=100 (18–27% vs 40–70% at n=1000) — the scoring function's advantage compounds with array size.
+
+**Interpretation:** The scoring function implicitly recognizes when an array has structure. On nearly-sorted data, elements near their correct positions tend to cluster in index-value space in a way that position_score and value_score jointly reward. The pivot selection function stumbles onto partition-friendly pivots that pure heuristics miss. The effect scales: larger arrays give the scorer more information and more opportunity to leverage it.
 
 **Where novel variants fail — many_duplicates at n=1000:**
 
@@ -331,23 +387,23 @@ The best alpha for v1 is not stable across distributions:
 
 **Best-found coefficients for v2 at n=1000:**
 
-| distribution | best α | best β | best γ | comparisons |
-|---|---|---|---|---|
-| uniform | 0.0 | 0.0 | 1.0 | 8,570 |
-| nearly_sorted | 0.5 | 0.5 | 0.0 | 9,041 |
-| reverse_sorted | 0.5 | 0.25 | 0.25 | 8,687 |
-| many_duplicates | 0.0 | 0.0 | 1.0 | 48,380 |
-| skewed | 0.0 | 0.0 | 1.0 | 14,997 |
+| distribution | best α | best β | best γ | comparisons | max depth | call count |
+|---|---|---|---|---|---|---|
+| uniform | 0.0 | 0.0 | 1.0 | 8,570 | 15 | 1,499 |
+| nearly_sorted | 0.5 | 0.5 | 0.0 | 9,041 | 16 | 1,727 |
+| reverse_sorted | 0.5 | 0.25 | 0.25 | 8,687 | 15 | 1,691 |
+| many_duplicates | 0.0 | 0.0 | 1.0 | 48,380 | 109 | 1,990 |
+| skewed | 0.0 | 0.0 | 1.0 | 14,997 | 36 | 1,949 |
 
 **Best-found coefficients for v3 at n=1000:**
 
-| distribution | best α | best β | best γ | comparisons |
-|---|---|---|---|---|
-| uniform | 0.0 | 0.75 | 0.25 | 8,468 |
-| nearly_sorted | 0.0 | 0.25 | 0.75 | 9,019 |
-| reverse_sorted | 0.5 | 0.25 | 0.25 | 8,682 |
-| many_duplicates | 0.0 | 0.0 | 1.0 | 48,318 |
-| skewed | 1.0 | 0.0 | 0.0 | 15,032 |
+| distribution | best α | best β | best γ | comparisons | max depth | call count |
+|---|---|---|---|---|---|---|
+| uniform | 0.0 | 0.75 | 0.25 | 8,468 | 14 | 1,493 |
+| nearly_sorted | 0.0 | 0.25 | 0.75 | 9,019 | 14 | 1,720 |
+| reverse_sorted | 0.5 | 0.25 | 0.25 | 8,682 | 15 | 1,661 |
+| many_duplicates | 0.0 | 0.0 | 1.0 | 48,318 | 109 | 1,990 |
+| skewed | 1.0 | 0.0 | 0.0 | 15,032 | 34 | 1,949 |
 
 **v2 coefficient sensitivity at n=1000, uniform — all 15 simplex combinations:**
 
