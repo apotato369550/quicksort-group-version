@@ -171,7 +171,9 @@ Analogy: if you know the shortest and tallest person in a room, you'd pick someo
 
 Phase 3 strips away distribution-specific behavior and tests on random arrays only. This is the clearest read of each variant's baseline quality.
 
-| Variant | n=10 avg comparisons | n=100 avg comparisons | n=1000 avg comparisons |
+**Avg comparisons** *(sorted by n=1000)*
+
+| Variant | n=10 | n=100 | n=1000 |
 |---|---|---|---|
 | **median_of_three** | **20.2** | 548.8 | 9,417.7 |
 | v2 | 21.9 | **522.9** | 8,566.7 |
@@ -180,6 +182,30 @@ Phase 3 strips away distribution-specific behavior and tests on random arrays on
 | v4 | 24.5 | 650.4 | 11,036.0 |
 | lomuto | 24.7 | 646.6 | 10,981.8 |
 | hoare | 52.1 | 978.9 | 14,410.9 |
+
+**Avg max recursion depth** *(sorted by n=1000)*
+
+| Variant | n=10 | n=100 | n=1000 |
+|---|---|---|---|
+| v3 | 5.2 | 10.1 | **14.9** |
+| v2 | 5.1 | 10.0 | 15.1 |
+| **median_of_three** | **3.5** | **9.4** | 16.5 |
+| v1 | 5.1 | 11.5 | 19.3 |
+| hoare | 5.1 | 12.6 | 21.0 |
+| lomuto | 4.7 | 12.4 | 21.0 |
+| v4 | 5.7 | 13.4 | 22.2 |
+
+**Avg recursive call count** *(sorted by n=1000)*
+
+| Variant | n=10 | n=100 | n=1000 |
+|---|---|---|---|
+| **median_of_three** | **11.6** | **115.7** | **1,247.7** |
+| lomuto | 13.8 | 134.7 | 1,356.0 |
+| v2 | 15.7 | 148.2 | 1,497.8 |
+| v3 | 15.7 | 148.4 | 1,498.5 |
+| v1 | 15.4 | 151.3 | 1,544.0 |
+| v4 | 15.8 | 154.1 | 1,555.7 |
+| hoare | 19.0 | 199.0 | 1,999.0 |
 
 **What this tells you:**
 
@@ -235,6 +261,42 @@ All three novel variants lose by ~35,000–37,000 comparisons on many_duplicates
 
 **Why:** The scoring functions optimize for "central" pivots by value and position. When 90% of values are identical (e.g., values in [0, 10] for 1000 elements), "central by value" loses meaning entirely — every element looks central. The pivot is no better than random, and the scoring overhead makes things worse, not better.
 
+**Full breakdown — comparisons by distribution, n=1000:**
+
+| Variant | uniform | nearly_sorted | reverse_sorted | many_duplicates | skewed |
+|---|---|---|---|---|---|
+| v1 | 10,056 | **8,304** | **8,331** | 49,702 | 15,543 |
+| v2 | **8,564** | 9,039 | 8,755 | **48,376** | **14,996** |
+| v3 | **8,530** | 9,042 | 8,728 | 48,383 | 15,053 |
+| v4 | 10,983 | 8,316 | 8,461 | 49,426 | 15,036 |
+| lomuto | 11,032 | 245,890 | 499,500 | 49,493 | 499,500 |
+| hoare | 14,362 | 10,982 | 10,976 | **12,615** | **12,078** |
+| median_of_three | 9,445 | 27,810 | 14,378 | 49,046 | 15,040 |
+
+**Full breakdown — max recursion depth by distribution, n=1000:**
+
+| Variant | uniform | nearly_sorted | reverse_sorted | many_duplicates | skewed |
+|---|---|---|---|---|---|
+| v1 | 19 | 14 | **13** | 111 | 36 |
+| v2 | 15 | 16 | 15 | 110 | 35 |
+| v3 | 15 | **14** | 16 | **109** | **35** |
+| v4 | 22 | 14 | **13** | 111 | 35 |
+| lomuto | 21 | 518 | 999 | 110 | 999 |
+| hoare | **21** | **10** | **10** | **16** | **14** |
+| median_of_three | 17 | 99 | 20 | 109 | 33 |
+
+**Full breakdown — recursive call count by distribution, n=1000:**
+
+| Variant | uniform | nearly_sorted | reverse_sorted | many_duplicates | skewed |
+|---|---|---|---|---|---|
+| v1 | 1,545 | 1,631 | 1,540 | 1,990 | 1,948 |
+| v2 | 1,500 | 1,719 | 1,698 | 1,990 | 1,949 |
+| v3 | **1,499** | 1,732 | 1,674 | 1,990 | 1,949 |
+| v4 | 1,557 | 1,646 | 1,569 | 1,990 | 1,948 |
+| lomuto | **1,355** | 1,906 | 1,999 | 1,979 | 1,999 |
+| hoare | 1,999 | 1,999 | 1,999 | 1,999 | 1,999 |
+| median_of_three | **1,247** | **1,085** | **1,079** | **1,979** | **1,895** |
+
 ---
 
 ## Slide 8 — Findings: Phase 1 (Coefficient Sensitivity)
@@ -256,6 +318,58 @@ The best alpha for v1 is not stable across distributions:
 - **The flip on many_duplicates is meaningful:** when values are so repetitive that value_score loses discrimination power, the algorithm has to fall back on positional heuristics — and it does, by driving alpha to 1.0. This is the correct response to the data, but it doesn't save the variant from the fundamental partitioning pathology.
 
 **Key implication:** The optimal weighting is *scale-dependent*. What works at n=10 doesn't work at n=1000. This suggests that an adaptive coefficient (one that shifts with subarray size) could be the correct v5 design — but that's future work.
+
+**v1 alpha sensitivity — comparisons at n=1000 (phase 1 sweep):**
+
+| alpha | uniform | nearly_sorted | reverse_sorted | many_duplicates | skewed |
+|---|---|---|---|---|---|
+| 0.00 | **8,706** | 8,214 | **8,213** | 52,484 | 19,594 |
+| 0.25 | 8,722 | 8,215 | 8,217 | 56,333 | 18,860 |
+| 0.50 | 8,941 | **8,211** | 8,327 | 51,952 | 17,080 |
+| 0.75 | 10,019 | 8,293 | 8,331 | **49,648** | **15,527** |
+| 1.00 | 11,003 | 8,332 | 8,422 | **49,357** | **15,103** |
+
+**Best-found coefficients for v2 at n=1000:**
+
+| distribution | best α | best β | best γ | comparisons |
+|---|---|---|---|---|
+| uniform | 0.0 | 0.0 | 1.0 | 8,570 |
+| nearly_sorted | 0.5 | 0.5 | 0.0 | 9,041 |
+| reverse_sorted | 0.5 | 0.25 | 0.25 | 8,687 |
+| many_duplicates | 0.0 | 0.0 | 1.0 | 48,380 |
+| skewed | 0.0 | 0.0 | 1.0 | 14,997 |
+
+**Best-found coefficients for v3 at n=1000:**
+
+| distribution | best α | best β | best γ | comparisons |
+|---|---|---|---|---|
+| uniform | 0.0 | 0.75 | 0.25 | 8,468 |
+| nearly_sorted | 0.0 | 0.25 | 0.75 | 9,019 |
+| reverse_sorted | 0.5 | 0.25 | 0.25 | 8,682 |
+| many_duplicates | 0.0 | 0.0 | 1.0 | 48,318 |
+| skewed | 1.0 | 0.0 | 0.0 | 15,032 |
+
+**v2 coefficient sensitivity at n=1000, uniform — all 15 simplex combinations:**
+
+| α | β | γ | comparisons |
+|---|---|---|---|
+| 0.00 | 0.00 | 1.00 | 8,570 |
+| 0.00 | 0.25 | 0.75 | 8,582 |
+| 0.25 | 0.00 | 0.75 | 8,625 |
+| 0.25 | 0.25 | 0.50 | 8,660 |
+| 0.00 | 0.50 | 0.50 | 8,725 |
+| 0.25 | 0.50 | 0.25 | 8,806 |
+| 0.00 | 0.75 | 0.25 | 8,847 |
+| 0.00 | 1.00 | 0.00 | 8,862 |
+| 0.25 | 0.75 | 0.00 | 8,871 |
+| 0.50 | 0.00 | 0.50 | 8,911 |
+| 0.50 | 0.25 | 0.25 | 8,985 |
+| 0.50 | 0.50 | 0.00 | 9,104 |
+| 0.75 | 0.25 | 0.00 | 10,101 |
+| 0.75 | 0.00 | 0.25 | 10,324 |
+| 1.00 | 0.00 | 0.00 | 10,993 |
+
+γ (range_coverage) dominates: configurations with γ ≥ 0.5 occupy all top slots. α (position) is strictly detrimental at scale on uniform data.
 
 ---
 
